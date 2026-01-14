@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan OPR SMK Weston</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+  font-family:"Times New Roman",serif;
+  background:#f2f2f2;
+  padding:20px;
+}
+.container{
+  max-width:900px;
+  margin:auto;
+  background:#fff;
+  padding:25px;
+  border-radius:8px;
+}
+.header{text-align:center;}
+.header img{width:120px;}
+.header h2{text-transform:uppercase;margin:10px 0;}
+
+label{font-weight:bold;}
+input,textarea{
+  width:100%;
+  padding:8px;
+  margin-bottom:10px;
+  font-family:inherit;
+}
+textarea{resize:vertical;}
+
+button{
+  background:#0b6623;
+  color:#fff;
+  padding:12px;
+  width:100%;
+  border:none;
+  border-radius:5px;
+  cursor:pointer;
+  font-size:16px;
+}
+
+canvas{
+  border:1px solid #000;
+  width:100%;
+  height:150px;
+}
+
+#report{display:none;font-size:13px;padding:20px;}
+table{width:100%;border-collapse:collapse;}
+td{border:1px solid #000;padding:6px;}
+.label{width:25%;font-weight:bold;background:#f5f5f5;}
+
+.image-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+}
+.image-grid img{
+  width:100%;
+  height:120px;
+  object-fit:cover;
+  border:1px solid #000;
+}
+
+/* ===================== */
+/* MOBILE RESPONSIVE */
+/* ===================== */
+@media (max-width: 600px){
+  body{padding:10px;}
+  .container{padding:15px;}
+  .header img{width:90px;}
+  .header h2{font-size:16px;}
+  input,textarea{font-size:14px;}
+  button{font-size:15px;padding:10px;}
+  canvas{height:120px;}
+  table td{font-size:11px;}
+  .image-grid img{height:90px;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="header">
+    <img src="logo.png">
+    <h2>LAPORAN OPR SMK WESTON</h2>
+  </div>
+
+  <label>Nama Program / Aktiviti</label><input id="nama">
+  <label>Anjuran</label><input id="anjuran">
+  <label>Tarikh</label><input id="tarikh">
+  <label>Masa</label><input id="masa">
+  <label>Tempat</label><input id="tempat">
+  <label>Sasaran</label><input id="sasaran">
+  <label>Objektif</label><textarea id="objektif"></textarea>
+  <label>Aktiviti</label><textarea id="aktiviti"></textarea>
+  <label>Kekuatan</label><textarea id="kekuatan"></textarea>
+  <label>Kelemahan</label><textarea id="kelemahan"></textarea>
+
+  <label>Nama Pelapor</label><input id="pelapor">
+
+  <label>Tandatangan Digital</label>
+  <canvas id="signature"></canvas>
+  <button onclick="clearSign()">Padam Tandatangan</button>
+
+  <br><br>
+  <label>Muat Naik Gambar (Maksimum 9)</label>
+  <input type="file" id="gambar" multiple accept="image/*">
+
+  <br><br>
+  <button onclick="janaPDF()">JANA PDF</button>
+</div>
+
+<div id="report">
+  <h3 style="text-align:center;">LAPORAN OPR SMK WESTON</h3>
+  <table>
+    <tr><td class="label">Nama Program</td><td id="r_nama"></td></tr>
+    <tr><td class="label">Anjuran</td><td id="r_anjuran"></td></tr>
+    <tr><td class="label">Tarikh</td><td id="r_tarikh"></td></tr>
+    <tr><td class="label">Masa</td><td id="r_masa"></td></tr>
+    <tr><td class="label">Tempat</td><td id="r_tempat"></td></tr>
+    <tr><td class="label">Sasaran</td><td id="r_sasaran"></td></tr>
+    <tr><td class="label">Objektif</td><td id="r_objektif"></td></tr>
+    <tr><td class="label">Aktiviti</td><td id="r_aktiviti"></td></tr>
+    <tr><td class="label">Kekuatan</td><td id="r_kekuatan"></td></tr>
+    <tr><td class="label">Kelemahan</td><td id="r_kelemahan"></td></tr>
+    <tr><td class="label">Disediakan oleh</td><td id="r_pelapor"></td></tr>
+    <tr>
+      <td class="label">Tandatangan</td>
+      <td><img id="r_sign" style="height:80px;"></td>
+    </tr>
+  </table>
+
+  <div class="image-grid" id="r_images"></div>
+</div>
+
+<script>
+const canvas=document.getElementById("signature");
+const ctx=canvas.getContext("2d");
+let draw=false;
+
+canvas.addEventListener("mousedown",()=>draw=true);
+canvas.addEventListener("mouseup",()=>{draw=false;ctx.beginPath();});
+canvas.addEventListener("mousemove",e=>{
+  if(!draw) return;
+  ctx.lineWidth=2;
+  ctx.lineCap="round";
+  ctx.lineTo(e.offsetX,e.offsetY);
+  ctx.stroke();
+});
+
+canvas.addEventListener("touchstart",()=>draw=true);
+canvas.addEventListener("touchend",()=>{draw=false;ctx.beginPath();});
+canvas.addEventListener("touchmove",e=>{
+  e.preventDefault();
+  if(!draw) return;
+  const rect=canvas.getBoundingClientRect();
+  const t=e.touches[0];
+  ctx.lineWidth=2;
+  ctx.lineCap="round";
+  ctx.lineTo(t.clientX-rect.left,t.clientY-rect.top);
+  ctx.stroke();
+});
+
+function clearSign(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.beginPath();
+}
+
+async function janaPDF(){
+  ["nama","anjuran","tarikh","masa","tempat","sasaran",
+  "objektif","aktiviti","kekuatan","kelemahan","pelapor"]
+  .forEach(i=>{
+    document.getElementById("r_"+i).innerText=document.getElementById(i).value;
+  });
+
+  document.getElementById("r_sign").src=canvas.toDataURL();
+
+  const imgs=document.getElementById("r_images");
+  imgs.innerHTML="";
+  [...gambar.files].slice(0,9).forEach(f=>{
+    const r=new FileReader();
+    r.onload=e=>{
+      const img=document.createElement("img");
+      img.src=e.target.result;
+      imgs.appendChild(img);
+    };
+    r.readAsDataURL(f);
+  });
+
+  setTimeout(async()=>{
+    report.style.display="block";
+    const c=await html2canvas(report,{scale:2});
+    const pdf=new jspdf.jsPDF("p","mm","a4");
+    pdf.addImage(c.toDataURL(),"PNG",10,10,190,0);
+    pdf.save("Laporan_OPR_SMK_Weston.pdf");
+    report.style.display="none";
+  },500);
+}
+</script>
+
+</body>
+</html>
